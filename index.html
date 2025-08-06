@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChatPap - Talking Encyclopedia</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: linear-gradient(135deg, #ffffff, #f0f0f0);
+      color: #222;
+      min-height: 100vh;
+      padding: 30px 20px;
+      direction: ltr;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: fadeIn 2s ease-in;
+      transition: background 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideIn {
+      0% { transform: translateX(-50px); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes popUp {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    h1 {
+      font-size: 3em;
+      text-align: center;
+      background: linear-gradient(90deg, #555, #888);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 5px #ccc;
+      margin-bottom: 30px;
+      animation: slideIn 1.5s ease-in-out;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 40px 30px;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      max-width: 850px;
+      text-align: center;
+      animation: popUp 1.5s ease-in-out;
+    }
+
+    select, input, button {
+      padding: 15px;
+      margin: 10px;
+      font-size: 18px;
+      border: 1px solid #ccc;
+      border-radius: 12px;
+      outline: none;
+      transition: all 0.3s ease;
+      box-shadow: inset 0 0 4px rgba(0,0,0,0.05);
+      background-color: #fff;
+      color: #333;
+    }
+
+    select:focus, input:focus, button:focus {
+      border-color: #00b3ff;
+      box-shadow: 0 0 8px #00b3ff;
+    }
+
+    button {
+      background: linear-gradient(90deg, #00b3ff, #8a2be2);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      user-select: none;
+    }
+
+    button:hover:not(:disabled),
+    button:focus:not(:disabled) {
+      transform: scale(1.05);
+      box-shadow: 0 0 20px rgba(0, 179, 255, 0.6);
+    }
+
+    button:disabled {
+      background: #999;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+      color: #eee;
+    }
+
+    #voiceBtn.enabled {
+      background: linear-gradient(90deg, #1e9e3e, #4caf50);
+      box-shadow: 0 0 20px rgba(30, 158, 62, 0.7);
+    }
+
+    #voiceBtn.enabled:hover,
+    #voiceBtn.enabled:focus {
+      box-shadow: 0 0 30px rgba(30, 158, 62, 0.9);
+      transform: scale(1.1);
+    }
+
+    #result {
+      margin-top: 30px;
+      padding: 25px;
+      background: #f9f9f9;
+      border-radius: 15px;
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.08);
+      animation: fadeIn 1.5s ease;
+      min-height: 120px;
+      max-height: 400px;
+      overflow-y: auto;
+      text-align: left;
+      line-height: 1.6;
+    }
+
+    #result img {
+      max-width: 220px;
+      margin: 20px auto;
+      display: block;
+      border-radius: 15px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    #usernameDisplay {
+      position: fixed;
+      top: 15px;
+      left: 20px;
+      font-size: 16px;
+      background: #f0f0f0;
+      padding: 8px 15px;
+      border-radius: 10px;
+      font-weight: bold;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.08);
+      animation: fadeIn 2s ease-in-out;
+      z-index: 1000;
+      user-select: none;
+    }
+
+    .footer {
+      margin-top: 50px;
+      font-size: 1rem;
+      color: #555;
+      opacity: 0.7;
+      text-align: center;
+      user-select: none;
+    }
+
+    /* Layout adjustments */
+    .flex-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .flex-row-center {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Clear button for search input */
+    #clearSearchBtn {
+      background: #ccc;
+      color: #444;
+      border: none;
+      width: 50px;
+      padding: 0 10px;
+      font-size: 22px;
+      border-radius: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    #clearSearchBtn:hover,
+    #clearSearchBtn:focus {
+      background: #aaa;
+      color: #222;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 600px) {
+      select, input {
+        width: 100%;
+      }
+
+      #clearSearchBtn {
+        width: 100%;
+        margin-top: 5px;
+      }
+    }
+
+    /* Message box for alerts */
+    #messageBox {
+      margin-top: 20px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      max-width: 600px;
+      background: #ffeded;
+      color: #a00;
+      font-weight: bold;
+      box-shadow: 0 0 10px rgba(255, 0, 0, 0.2);
+      display: none;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Welcome screen -->
+  <div class="card" id="welcomeScreen" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <h1 id="welcomeTitle">👋 Welcome to ChatPap</h1>
+    <p id="welcomePrompt">Enter your name to continue:</p>
+    <input type="text" id="userNameInput" placeholder="e.g. John" aria-label="Enter your name" autocomplete="off" />
+    <br />
+    <button id="startBtn" onclick="startApp()" aria-describedby="startDesc">🚀 Start</button>
+    <p id="startDesc" style="position:absolute; left:-9999px;">Starts the ChatPap application after entering your name</p>
+  </div>
+
+  <!-- Main app -->
+  <main class="card" id="mainApp" style="display:none;" role="main" aria-live="polite" aria-atomic="true">
+    <h1 id="title" tabindex="0">🌍 ChatPap - Talking Encyclopedia</h1>
+    <div id="usernameDisplay" aria-label="User name display" role="contentinfo"></div>
+
+    <div class="flex-row">
+      <select id="languageSelect" onchange="changeLanguage()" aria-label="Select language">
+        <option value="en">English</option>
+        <option value="ar">Arabic - العربية</option>
+        <option value="fr">French - Français</option>                   رر
+        <option value="ko">Korean - 한국어</option>
+        <option value="zh">Chinese - 中文</option>
+        <option value="es">Spanish - Español</option>
+      </select>
+      <input type="text" id="searchInput" placeholder="Search for anything..." aria-label="Search input" autocomplete="off" />
+      <button id="clearSearchBtn" onclick="clearSearch()" aria-label="Clear search input" title="Clear search input">✖</button>
+    </div>
+
+    <div class="flex-row-center">
+      <button id="searchBtn" onclick="searchWiki()" aria-label="Search button">🔍 Search</button>
+      <button id="voiceBtn" onclick="toggleVoice()" aria-pressed="true" aria-label="Toggle voice output" class="enabled">🔈 Enable Voice</button>
+      <button id="voiceQuestionBtn" onclick="startVoiceQuestion()" aria-label="Ask question by voice">🎤 Ask Voice Question</button>
+    </div>
+
+    <section id="messageBox" role="alert" aria-live="assertive"></section>
+    <section id="result" tabindex="0" aria-live="polite" aria-atomic="true"></section>
+  </main>
+
+  <footer class="footer" role="contentinfo">⚡ Created by Mouad Eddamnati, 10 years old</footer>
+
+  <script>
+    const translations = {
+      en: {
+        welcomeTitle: "👋 Welcome to ChatPap",
+        welcomePrompt: "Enter your name to continue:",
+        title: "🌍 ChatPap - Talking Encyclopedia",
+        placeholder: "Search for anything...",
+        button: "🔍 Search",
+        voice: "🔈 Enable Voice",
+        voiceOff: "🔇 Disable Voice",
+        notFound: "❌ No result found.",
+        source: "🌐 Source: Wikipedia",
+        voiceLang: "en-US",
+        introVoice: name => `Hello ${name}, I am ChatPap, your smart assistant.`,
+        enterNameAlert: "Please enter your name.",
+        noSpeechAlert: "No speech detected. Please speak clearly when prompted.",
+        recognitionError: "Speech recognition error:",
+        dir: "ltr",
+      },
+      ar: {
+        welcomeTitle: "👋 مرحبًا بك في ChatPap",
+        welcomePrompt: "أدخل اسمك للمتابعة:",
+        title: "🌍 ChatPap - موسوعة ناطقة",
+        placeholder: "ابحث عن أي شيء...",
+        button: "🔍 بحث",
+        voice: "🔈 تشغيل الصوت",
+        voiceOff: "🔇 إيقاف الصوت",
+        notFound: "❌ لم يتم العثور على نتيجة.",
+        source: "🌐 المصدر: ويكيبيديا",
+        voiceLang: "ar-SA",
+        introVoice: name => `مرحبًا ${name}، أنا ChatPap، مساعدك الذكي.`,
+        enterNameAlert: "يرجى إدخال اسمك.",
+        noSpeechAlert: "لم يتم التقاط صوت. الرجاء التحدث بوضوح عند الطلب.",
+        recognitionError: "خطأ في التعرف على الصوت:",
+        dir: "rtl",
+      },
+      fr: {
+        welcomeTitle: "👋 Bienvenue sur ChatPap",
+        welcomePrompt: "Entrez votre nom pour continuer :",
+        title: "🌍 ChatPap - Encyclopédie parlante",
+        placeholder: "Recherchez n'importe quoi...",
+        button: "🔍 Rechercher",
+        voice: "🔈 Activer la voix",
+        voiceOff: "🔇 Désactiver la voix",
+        notFound: "❌ Aucun résultat trouvé.",
+        source: "🌐 Source : Wikipédia",
+        voiceLang: "fr-FR",
+        introVoice: name => `Bonjour ${name}, je suis ChatPap, votre assistant intelligent.`,
+        enterNameAlert: "Veuillez entrer votre nom.",
+        noSpeechAlert: "Aucune parole détectée. Veuillez parler clairement lorsque demandé.",
+        recognitionError: "Erreur de reconnaissance vocale :",
+        dir: "ltr",
+      },
+      ko: {
+        welcomeTitle: "👋 ChatPap에 오신 것을 환영합니다",
+        welcomePrompt: "계속하려면 이름을 입력하세요:",
+        title: "🌍 ChatPap - 말하는 백과사전",
+        placeholder: "무엇이든 검색하세요...",
+        button: "🔍 검색",
+        voice: "🔈 음성 켜기",
+        voiceOff: "🔇 음성 끄기",
+        notFound: "❌ 결과를 찾을 수 없습니다.",
+        source: "🌐 출처: 위키피디아",
+        voiceLang: "ko-KR",
+        introVoice: name => `안녕하세요 ${name}님, 저는 ChatPap입니다. 당신의 스마트 비서입니다.`,
+        enterNameAlert: "이름을 입력해주세요.",
+        noSpeechAlert: "음성이 감지되지 않았습니다. 요청 시 명확하게 말해주세요.",
+        recognitionError: "음성 인식 오류:",
+        dir: "ltr",
+      },
+      zh: {
+        welcomeTitle: "👋 欢迎来到 ChatPap",
+        welcomePrompt: "请输入您的姓名继续：",
+        title: "🌍 ChatPap - 语音百科全书",
+        placeholder: "搜索任何内容...",
+        button: "🔍 搜索",
+        voice: "🔈 启用语音",
+        voiceOff: "🔇 关闭语音",
+        notFound: "❌ 未找到结果。",
+        source: "🌐 来源：维基百科",
+        voiceLang: "zh-CN",
+        introVoice: name => `你好 ${name}，我是 ChatPap，你的智能助手。`,
+        enterNameAlert: "请输入您的姓名。",
+        noSpeechAlert: "未检测到语音。请在提示时清晰讲话。",
+        recognitionError: "语音识别错误：",
+        dir: "ltr",
+      },
+      es: {
+        welcomeTitle: "👋 Bienvenido a ChatPap",
+        welcomePrompt: "Introduce tu nombre para continuar:",
+        title: "🌍 ChatPap - Enciclopedia hablada",
+        placeholder: "Busca cualquier cosa...",
+        button: "🔍 Buscar",
+        voice: "🔈 Activar voz",
+        voiceOff: "🔇 Desactivar voz",
+        notFound: "❌ No se encontró ningún resultado.",
+        source: "🌐 Fuente: Wikipedia",
+        voiceLang: "es-ES",
+        introVoice: name => `Hola ${name}, soy ChatPap, tu asistente inteligente.`,
+        enterNameAlert: "Por favor, introduce tu nombre.",
+        noSpeechAlert: "No se detectó voz. Por favor, habla claramente cuando se te solicite.",
+        recognitionError: "Error de reconocimiento de voz:",
+        dir: "ltr",
+      }
+    };
+
+    let voiceEnabled = true;
+    let lastText = "";
+    let currentLang = "en";
+    let username = "";
+    let recognition;
+    let noSpeechErrorCount = 0;
+    const maxNoSpeechRetries = 3;
+
+    const messageBox = document.getElementById('messageBox');
+    const voiceBtn = document.getElementById('voiceBtn');
+    const voiceQuestionBtn = document.getElementById('voiceQuestionBtn');
+    const searchBtn = document.getElementById('searchBtn');
+
+    function showMessage(msg, isError = true, duration = 4000) {
+      messageBox.style.display = "block";
+      messageBox.style.backgroundColor = isError ? "#ffeded" : "#e6ffed";
+      messageBox.style.color = isError ? "#a00" : "#0a0";
+      messageBox.textContent = msg;
+      clearTimeout(showMessage.timeout);
+      showMessage.timeout = setTimeout(() => {
+        messageBox.style.display = "none";
+      }, duration);
+    }
+
+    function clearSearch() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("searchInput").focus();
+    }
+
+    function changeLanguage() {
+      const lang = document.getElementById("languageSelect").value;
+      currentLang = lang;
+
+      // تغيير اللغة واتجاه النص
+      document.documentElement.lang = lang;
+      document.body.dir = translations[lang].dir || "ltr";
+
+      // تحديث نصوص الواجهة في شاشة الترحيب
+      document.getElementById("welcomeTitle").textContent = translations[lang].welcomeTitle;
+      document.getElementById("welcomePrompt").textContent = translations[lang].welcomePrompt;
+      document.getElementById("startBtn").textContent = translations[lang].button;
+
+      // تحديث نصوص الواجهة في التطبيق الرئيسي
+      document.getElementById("title").textContent = translations[lang].title;
+      const searchInput = document.getElementById("searchInput");
+      searchInput.placeholder = translations[lang].placeholder;
+      searchBtn.textContent = translations[lang].button;
+      voiceBtn.textContent = voiceEnabled ? translations[lang].voice : translations[lang].voiceOff;
+
+      // ضبط لغة التعرف على الصوت إذا كان مفعلاً
+      if (recognition) {
+        recognition.lang = translations[lang].voiceLang;
+      }
+
+      // مسح النتائج القديمة والرسائل
+      document.getElementById("result").innerHTML = "";
+      messageBox.style.display = "none";
+      lastText = "";
+
+      // ضبط اتجاه الشاشة الترحيبية
+      const welcomeScreen = document.getElementById("welcomeScreen");
+      welcomeScreen.style.direction = translations[lang].dir;
+
+      // ضبط الاتجاه للتصميم العام
+      document.body.dir = translations[lang].dir;
+
+      // تركيز على العنوان لسهولة الوصول
+      const titleEl = document.getElementById("title");
+      titleEl.setAttribute("tabindex", "0");
+      titleEl.focus();
+    }
+
+    function startApp() {
+      const nameInput = document.getElementById("userNameInput").value.trim();
+      if (!nameInput) {
+        showMessage(translations[currentLang].enterNameAlert);
+        document.getElementById("userNameInput").focus();
+        return;
+      }
+      username = nameInput;
+
+      document.getElementById("welcomeScreen").style.display = "none";
+      document.getElementById("mainApp").style.display = "block";
+
+      document.getElementById("usernameDisplay").textContent = `👤 ${username}`;
+      document.getElementById("searchInput").focus();
+
+      if (voiceEnabled) {
+        speakText(translations[currentLang].introVoice(username), translations[currentLang].voiceLang);
+      }
+    }
+
+    async function searchWiki() {
+      const query = document.getElementById("searchInput").value.trim();
+      if (!query) {
+        showMessage(translations[currentLang].enterNameAlert);
+        return;
+      }
+
+      searchBtn.disabled = true;
+      searchBtn.textContent = "⏳...";
+
+      const lang = currentLang;
+      const url = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`;
+
+      const resultDiv = document.getElementById("result");
+      resultDiv.innerHTML = `<p style="text-align:center; font-style: italic;">⏳ Loading...</p>`;
+      messageBox.style.display = "none";
+
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("Not found");
+
+        const data = await response.json();
+
+        const title = data.title || query;
+        const extract = data.extract || translations[lang].notFound;
+        const img = data.thumbnail?.source
+          ? `<img src="${data.thumbnail.source}" alt="${title} thumbnail" loading="lazy" />`
+          : "";
+
+        switch(lang) {
+          case "en":
+            lastText = `Hello ${username}. Here is what I found about ${title}: ${extract}`;
+            break;
+          case "ar":
+            lastText = `مرحبًا ${username}. لقد وجدت لك المعلومات حول ${title}. ${extract}`;
+            break;
+          case "fr":
+            lastText = `Bonjour ${username}. Voici ce que j'ai trouvé sur ${title}: ${extract}`;
+            break;
+          case "ko":
+            lastText = `안녕하세요 ${username}님, ${title}에 대해 찾은 내용을 알려드리겠습니다: ${extract}`;
+            break;
+          case "zh":
+            lastText = `你好 ${username}，这是我找到的关于${title}的信息：${extract}`;
+            break;
+          case "es":
+            lastText = `Hola ${username}, esto es lo que encontré sobre ${title}: ${extract}`;
+            break;
+          default:
+            lastText = `${title}: ${extract}`;
+        }
+
+        resultDiv.innerHTML = `
+          <h2>${title}</h2>
+          ${img}
+          <p>${extract}</p>
+          <p style="opacity:0.6; font-style: italic;">${translations[lang].source}</p>
+        `;
+
+        if (voiceEnabled) {
+          speakText(lastText, translations[lang].voiceLang);
+        }
+        resultDiv.focus();
+
+      } catch {
+        resultDiv.innerHTML = `<p style="text-align:center; color:#b00;">${translations[lang].notFound}</p>`;
+        showMessage(translations[lang].notFound);
+      } finally {
+        searchBtn.disabled = false;
+        searchBtn.textContent = translations[currentLang].button;
+      }
+    }
+
+    function speakText(text, lang) {
+      if (!('speechSynthesis' in window)) return;
+
+      const synth = window.speechSynthesis;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang;
+
+      synth.cancel();
+      synth.speak(utter);
+    }
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      voiceBtn.textContent = voiceEnabled ? translations[currentLang].voice : translations[currentLang].voiceOff;
+      voiceBtn.setAttribute("aria-pressed", voiceEnabled.toString());
+
+      if (voiceEnabled) {
+        voiceBtn.classList.add("enabled");
+        if (lastText) speakText(lastText, translations[currentLang].voiceLang);
+      } else {
+        voiceBtn.classList.remove("enabled");
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    // --- دعم التعرف على الكلام للسؤال الصوتي ---
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = translations[currentLang].voiceLang || 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        console.log("Voice recognition started");
+        voiceQuestionBtn.textContent = "🎤 Listening...";
+        showMessage("", false);
+      };
+
+      recognition.onerror = event => {
+        console.error("Speech recognition error", event.error);
+
+        if(event.error === 'no-speech') {
+          noSpeechErrorCount++;
+          showMessage(translations[currentLang].noSpeechAlert);
+
+          if (noSpeechErrorCount < maxNoSpeechRetries) {
+            // إعادة المحاولة بعد 1 ثانية تلقائياً
+            setTimeout(() => {
+              recognition.start();
+            }, 1000);
+          } else {
+            showMessage(translations[currentLang].noSpeechAlert + " " + "Max retries reached.", true, 7000);
+            noSpeechErrorCount = 0;
+            voiceQuestionBtn.textContent = translations[currentLang].button === "🔍 Search" ? "🎤 Ask Voice Question" : "🎤 Ask Voice Question";
+          }
+
+        } else {
+          showMessage(`${translations[currentLang].recognitionError} ${event.error}`);
+          voiceQuestionBtn.textContent = "🎤 Ask Voice Question";
+          noSpeechErrorCount = 0;
+        }
+      };
+
+      recognition.onend = () => {
+        console.log("Voice recognition ended");
+        if (noSpeechErrorCount === 0) {
+          voiceQuestionBtn.textContent = "🎤 Ask Voice Question";
+        }
+      };
+
+      recognition.onresult = event => {
+        noSpeechErrorCount = 0; // إعادة العداد بعد نجاح التعرف
+        const transcript = event.results[0][0].transcript;
+        console.log("Recognized speech:", transcript);
+
+        document.getElementById("searchInput").value = transcript;
+        searchWiki();
+      };
+    } else {
+      window.addEventListener('load', () => {
+        voiceQuestionBtn.disabled = true;
+        voiceQuestionBtn.title = "Speech Recognition not supported in your browser";
+        showMessage("Speech Recognition API not supported in your browser.", true, 6000);
+      });
+    }
+
+    function startVoiceQuestion() {
+      if (!recognition) {
+        showMessage("Speech Recognition API not supported in this browser.", true);
+        return;
+      }
+      noSpeechErrorCount = 0;
+      recognition.lang = translations[currentLang].voiceLang || 'en-US';
+      recognition.start();
+    }
+
+    // يبدأ الموقع مع تعيين اللغة الافتراضية (الإنجليزية)
+    changeLanguage();
+
+    // دعم الضغط على Enter لبدء البحث
+    document.getElementById("searchInput").addEventListener("keydown", function(event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        searchWiki();
+      }
+    });
+
+  </script>
+</body>
+</html>
